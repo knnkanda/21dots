@@ -1,0 +1,73 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陣取りドット</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#1a202c;color:#fff;text-align:center}
+h1{font-size:22px;margin:14px}
+#info{font-size:18px;margin:8px}
+#board{width:min(94vw,480px);margin:10px auto}
+.row{display:flex;align-items:center;justify-content:center}
+.dot{width:12px;height:12px;border-radius:50%;background:#fff;flex:none}
+.hline{height:12px;flex:1;background:#4a5568;border-radius:6px;cursor:pointer;margin:0 2px}
+.vline{width:12px;align-self:stretch;background:#4a5568;border-radius:6px;cursor:pointer;margin:2px 0}
+.box{flex:1;aspect-ratio:1;display:grid;place-items:center;font-size:22px;font-weight:700;border-radius:6px}
+.black{background:#111!important}.white{background:#fff!important;color:#111}
+.box.black{background:#2d3748!important}.box.white{background:#e2e8f0!important}
+button{font-size:16px;padding:10px 18px;border:0;border-radius:999px;margin:8px}
+#result{font-size:20px;font-weight:700;margin:12px;white-space:pre-line}
+</style></head><body>
+<h1>陣取りドット</h1>
+<div id="info"></div>
+<div id="board"></div>
+<div id="result"></div>
+<button onclick="reset()">最初から</button>
+<script>
+const N=4;
+let h,v,boxes,turn,over;
+function reset(){
+  h=Array.from({length:N+1},()=>Array(N).fill(0));
+  v=Array.from({length:N},()=>Array(N+1).fill(0));
+  boxes=Array.from({length:N},()=>Array(N).fill(0));
+  turn=1;over=false;render();
+}
+function counts(){let b=0,w=0;boxes.flat().forEach(x=>{if(x===1)b++;if(x===2)w++;});return[b,w];}
+function render(){
+  const[b,w]=counts();
+  document.getElementById('info').textContent=`黒 ${b}　白 ${w}　次は${turn===1?'黒':'白'}`;
+  const el=document.getElementById('board');el.innerHTML='';
+  for(let y=0;y<=N;y++){
+    const row=document.createElement('div');row.className='row';
+    for(let x=0;x<=N;x++){
+      const d=document.createElement('div');d.className='dot';row.appendChild(d);
+      if(x<N){const l=document.createElement('div');l.className='hline'+(h[y][x]?(h[y][x]===1?' black':' white'):'');l.onclick=()=>play('h',x,y);row.appendChild(l);}
+    }
+    el.appendChild(row);
+    if(y<N){
+      const row2=document.createElement('div');row2.className='row';
+      for(let x=0;x<=N;x++){
+        const l=document.createElement('div');l.className='vline'+(v[y][x]?(v[y][x]===1?' black':' white'):'');l.onclick=()=>play('v',x,y);row2.appendChild(l);
+        if(x<N){const bx=document.createElement('div');bx.className='box'+(boxes[y][x]?(boxes[y][x]===1?' black':' white'):'');bx.textContent=boxes[y][x]?(boxes[y][x]===1?'黒':'白'):'';row2.appendChild(bx);}
+      }
+      el.appendChild(row2);
+    }
+  }
+}
+function play(type,x,y){
+  if(over)return;
+  if(type==='h'){if(h[y][x])return;h[y][x]=turn;}
+  else{if(v[y][x])return;v[y][x]=turn;}
+  let got=false;
+  for(let by=0;by<N;by++)for(let bx=0;bx<N;bx++){
+    if(!boxes[by][bx]&&h[by][bx]&&h[by+1][bx]&&v[by][bx]&&v[by][bx+1]){boxes[by][bx]=turn;got=true;}
+  }
+  const[b,w]=counts();
+  if(b+w===N*N){
+    over=true;render();
+    document.getElementById('result').textContent=
+      `終了\n黒 ${b}（${(b/(N*N)*100).toFixed(1)}%）　白 ${w}（${(w/(N*N)*100).toFixed(1)}%）\n${b>w?'黒の勝ち':w>b?'白の勝ち':'引き分け'}`;
+    return;
+  }
+  if(!got)turn=3-turn;
+  render();
+}
+reset();
+</script></body></html>
